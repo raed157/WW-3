@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حرب أوروبا</title>
+<meta name="claude:search" content="لعبة استراتيجية بالأدوار على خريطة أوروبا، أونلاين برمز غرفة أو ضد الكمبيوتر. فيها ترقيات اقتصاد ودفاع وقوة جنود. تشبه لعبة Risk.">
+<style>
+:root{--bg:#dfe6e4;--ink:#17252b;--card:#f6f8f5;--sea:#a9c4cc;--land:#c9c8b8;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101c22;--ink:#e6ece8;--card:#1b2b33;--sea:#1d3a48;--land:#59635c;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header,#panel{padding:8px 12px}
+h1{font-size:20px;margin:0}
+button,input{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid var(--ink);background:var(--card);color:var(--ink);margin:3px}
+#wrap{overflow:auto;direction:ltr;height:58vh;background:var(--sea)}
+svg{display:block;width:220%;max-width:none}
+path{stroke:var(--ink);stroke-width:.12;fill:var(--land)}
+path.play{cursor:pointer}
+path.sel{stroke:#fff;stroke-width:.6}
+path.tgt{stroke:#ffd23f;stroke-width:.5;stroke-dasharray:.8}
+text{font:700 1.3px system-ui;fill:#fff;stroke:#000;stroke-width:.3;paint-order:stroke;text-anchor:middle;pointer-events:none}
+.hit{animation:hit .6s 2}@keyframes hit{50%{filter:brightness(2.4);stroke:#ffd23f;stroke-width:1}}
+.pop{font-size:2.6px;animation:pop 1.2s forwards}@keyframes pop{to{transform:translateY(-3px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hit,.pop{animation:none}}
+h3{margin:6px 0}
+.unit{font-size:1.8px;pointer-events:none}
+.chip{display:inline-block;padding:2px 8px;border-radius:4px;color:#fff;margin:2px}
+</style>
+<header><h1>حرب أوروبا</h1></header>
+<div id="wrap"><svg id="map" viewBox="-25 -106 75 70"></svg></div>
+<div style="padding:0 12px"><button id="zi">تكبير</button><button id="zo">تصغير</button></div>
+<div id="panel">جاري تحميل الخريطة…</div>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/datamaps@0.5.9/dist/datamaps.world.min.js"></script>
+<script>
+const C={};
+`ISL,آيسلندا,-19,65,GBR NOR
+IRL,أيرلندا,-8,53,GBR
+GBR,بريطانيا,-1.5,53,IRL ISL FRA BEL NLD NOR
+PRT,البرتغال,-8,39.6,ESP
+ESP,إسبانيا,-3.7,40,PRT FRA
+FRA,فرنسا,2.3,46.8,ESP GBR BEL LUX DEU CHE ITA
+BEL,بلجيكا,4.6,50.7,FRA GBR NLD DEU LUX
+NLD,هولندا,5.5,52.4,BEL DEU GBR
+LUX,لوكسمبورغ,6.1,49.7,FRA BEL DEU
+DEU,ألمانيا,10,51,FRA BEL NLD LUX CHE AUT CZE POL DNK
+CHE,سويسرا,8.2,46.8,FRA DEU AUT ITA
+ITA,إيطاليا,12.5,43,FRA CHE AUT SVN GRC ALB
+AUT,النمسا,14.5,47.6,DEU CHE ITA SVN HUN SVK CZE
+DNK,الدنمارك,9.3,56,DEU SWE NOR
+NOR,النرويج,8.8,61,DNK SWE FIN RUS GBR ISL
+SWE,السويد,15,62,NOR FIN DNK POL
+FIN,فنلندا,26,63,SWE NOR RUS EST
+EST,إستونيا,26,58.8,FIN LVA RUS
+LVA,لاتفيا,25.5,56.9,EST LTU RUS BLR
+LTU,ليتوانيا,24,55.3,LVA BLR POL RUS
+POL,بولندا,19.3,52,DEU CZE SVK UKR BLR LTU RUS SWE
+CZE,التشيك,15.3,49.8,DEU POL SVK AUT
+SVK,سلوفاكيا,19.5,48.7,CZE POL UKR HUN AUT
+HUN,المجر,19.3,47.1,AUT SVK UKR ROU SRB HRV SVN
+SVN,سلوفينيا,14.8,46,ITA AUT HUN HRV
+HRV,كرواتيا,16,45.4,SVN HUN SRB BIH MNE
+BIH,البوسنة,17.8,44.1,HRV SRB MNE
+SRB,صربيا,21,44,HUN ROU BGR MKD MNE BIH HRV ALB
+MNE,الجبل الأسود,19.3,42.8,HRV BIH SRB ALB
+ALB,ألبانيا,20,41,MNE SRB MKD GRC ITA
+MKD,مقدونيا,21.7,41.6,SRB BGR GRC ALB
+GRC,اليونان,22,39.3,ALB MKD BGR TUR ITA
+BGR,بلغاريا,25.3,42.7,ROU SRB MKD GRC TUR
+ROU,رومانيا,25,45.9,HUN SRB BGR UKR MDA
+MDA,مولدوفا,28.6,47.2,ROU UKR
+UKR,أوكرانيا,31,49,POL SVK HUN ROU MDA BLR RUS
+BLR,بيلاروسيا,28,53.5,POL LTU LVA RUS UKR
+RUS,روسيا,39,56,NOR FIN EST LVA LTU POL BLR UKR TUR
+TUR,تركيا,33,39,GRC BGR RUS`.split('\n').forEach(l=>{const[c,n,x,y,a]=l.split(',');C[c]={n,x:+x,y:+y,a:a.split(' ')}});
+const IDS=Object.keys(C),COL=['#b3362c','#2457a6','#2f7d46','#7b3f98','#c4761b','#0f7c80'];
+const $=id=>document.getElementById(id),my=Y=>Math.log(Math.tan(Math.PI/4+Y*Math.PI/360))*180/Math.PI;
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const me=load('pid')||Math.random().toString(36).slice(2,9);save('pid',me);
+let G=null,db=null,ref=null,unsub=null,sel=null,code='',msg='',busy=false,P={},T={};
+let tool=null;
+const REG=[['الغرب','FRA BEL NLD LUX GBR IRL ESP PRT',5],['الشمال','ISL NOR SWE FIN DNK EST LVA LTU',5],['الوسط','DEU CHE AUT CZE SVK POL HUN ITA',5],['البلقان','SVN HRV BIH SRB MNE ALB MKD GRC BGR ROU',6],['الشرق','RUS UKR BLR MDA TUR',4]].map(([n,c,b])=>({n,c:c.split(' '),b}));
+const PRICE={econ:2,def:2,pow:3},SLOT={econ:0,def:1,pow:2};
+const FLAG='is ie gb pt es fr be nl lu de ch it at dk no se fi ee lv lt pl cz sk hu si hr ba rs me al mk gr bg ro md ua by ru tr'.split(' ').map(c=>String.fromCodePoint(...[...c].map(x=>127365+x.charCodeAt(0))));
+const up=i=>G.u[i]||[0,0,0];
+const CARD={missile:['🚀 صاروخ','دولة عدوة تخسر 3'],para:['🪂 إنزال','+4 جنود لدولتك'],shield:['🛡 هدنة','دولتك ما تنهجم لين دورك'],traitor:['🕵 خيانة','خذ دولة عدوة فيها 2 أو أقل']};
+let seen=0,ac=null;
+const fx=(i,t,a,b)=>G.fx={i,t,a:a||null,b:b||null,n:(G.v||0)+1};
+function spark(id,icon,x,y,frames,opt){
+ const e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('class','unit');e.textContent=icon;$('map').appendChild(e);
+ e.animate(frames,{fill:'both',...opt}).onfinish=()=>e.remove();
+}
+function march(a,b,t){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const x=C[a].x,y=-my(C[a].y),dx=C[b].x-x,dy=-my(C[b].y)-y,icon=t==='💥'?'🚀':'🪖',N=t==='💥'?1:6;
+ for(let k=0;k<N;k++){const j=(k%3-1)*.9;spark(a,icon,x,y,[{transform:'translate(0px,0px)'},{transform:`translate(${dx/2+j}px,${dy/2-2}px)`},{transform:`translate(${dx+j}px,${dy}px)`}],{duration:750,delay:k*90,easing:'ease-in-out'})}
+ setTimeout(()=>{
+  const win=t==='احتلال!';
+  for(let k=0;k<(win?10:5);k++){const r=k*6.28/(win?10:5);spark(b,win?(k%2?'🎉':'🚩'):'💥',x+dx,y+dy,[{transform:'translate(0px,0px)',opacity:1},{transform:`translate(${Math.cos(r)*3}px,${Math.sin(r)*3}px)`,opacity:0}],{duration:800})}
+  if(win)$('wrap').animate([{transform:'translateX(0)'},{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:200,iterations:2});
+ },750);
+}
+function play(card,i){
+ const p=G.turn,[o,n]=G.o[i];
+ if(card==='missile'){if(o===p||G.sh[i]!=null)return false;G.o[i][1]=Math.max(1,n-3);fx(i,'💥',owned(p)[0],i)}
+ else if(card==='traitor'){if(o===p||n>2||G.sh[i]!=null)return false;G.o[i][0]=p;fx(i,'🕵');if(G.pl.every((_,k)=>k===p||!owned(k).length))G.win=p}
+ else{if(o!==p)return false;if(card==='para'){G.o[i][1]+=4;fx(i,'+4')}else{G.sh[i]=p;fx(i,'🛡')}}
+ G.cards[p].splice(G.cards[p].indexOf(card),1);G.log=G.pl[p].name+' استخدم '+CARD[card][0]+' على '+C[i].n;return true;
+}
+function show(){
+ if(!G.fx||G.fx.n===seen)return;seen=G.fx.n;const{i,t,a,b}=G.fx;if(a&&b)march(a,b,t);
+ P[i].classList.remove('hit');P[i].getBoundingClientRect();P[i].classList.add('hit');
+ const e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('x',C[i].x);e.setAttribute('y',-my(C[i].y)-1);e.setAttribute('class','pop');e.textContent=t;$('map').appendChild(e);setTimeout(()=>e.remove(),1200);
+ try{ac=ac||new AudioContext();const s=ac.createOscillator(),g=ac.createGain();s.type='triangle';s.frequency.setValueAtTime(t==='احتلال!'?520:160,ac.currentTime);s.frequency.exponentialRampToValueAtTime(t==='احتلال!'?880:60,ac.currentTime+.25);g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.3);s.connect(g);g.connect(ac.destination);s.start();s.stop(ac.currentTime+.3)}catch(e){}
+}
+function buy(k){
+ if(G.left<PRICE[k]){msg='نقاط التعزيز ما تكفي';return render()}
+ tool=k;msg='اختر دولتك اللي تبي ترقيها';render();
+}
+function draw(){
+ const w=Datamap.prototype.worldTopo,NS='http://www.w3.org/2000/svg';
+ topojson.feature(w,w.objects.world).features.forEach(f=>{
+  const g=f.geometry;if(!g)return;let d='';
+  (g.type==='Polygon'?[g.coordinates]:g.coordinates).forEach(p=>p.forEach(r=>{d+='M'+r.map(([x,y])=>{if(f.id==='RUS'&&x<-30)x+=360;return x.toFixed(2)+' '+(-my(Math.max(-80,Math.min(84,y)))).toFixed(2)}).join('L')+'Z'}));
+  const e=document.createElementNS(NS,'path');e.setAttribute('d',d);$('map').appendChild(e);
+  if(C[f.id]){P[f.id]=e;e.classList.add('play');e.onclick=()=>tap(f.id)}
+ });
+ IDS.forEach(i=>{const t=document.createElementNS(NS,'text');t.setAttribute('x',C[i].x);t.setAttribute('y',-my(C[i].y));$('map').appendChild(t);T[i]=t});
+}
+const myTurn=()=>G&&G.on&&G.win==null&&(G.local||G.pl[G.turn].id===me)&&!G.pl[G.turn].bot;
+const owned=p=>IDS.filter(i=>G.o[i][0]===p);
+async function push(){
+ G.v=(G.v||0)+1;render();
+ if(ref)try{await ref.set(G)}catch(e){msg='تعذر الحفظ. تأكد أن عندك صلاحية المشاركة في اللعبة.';render()}
+}
+function tap(i){
+ if(busy||!myTurn())return;const p=G.turn,[o,n]=G.o[i];msg='';
+ if(tool){
+  const k=tool;
+  if(CARD[k]){if(!play(k,i)){msg='ما تقدر تستخدم البطاقة هنا';return render()}tool=null;return push()}
+  if(o!==p)return;
+  tool=null;G.left-=PRICE[k];const u=[...up(i)];u[SLOT[k]]++;G.u[i]=u;
+  if(G.left<=0)G.ph='atk';
+  return push();
+ }
+ if(G.ph==='put'){if(o!==p)return;G.o[i][1]++;if(--G.left<=0)G.ph='atk';return push()}
+ if(sel&&C[sel].a.includes(i)){
+  if(G.ph==='atk'&&o!==p){if(G.sh[i]!=null){msg='هذي الدولة عليها هدنة';return render()}attack(sel,i);sel=G.o[i][0]===p?i:sel;return push()}
+  if(G.ph==='move'&&o===p){const m=Math.max(1,Math.floor((G.o[sel][1]-1)/2));G.o[i][1]+=m;G.o[sel][1]-=m;fx(i,'+'+m,sel,i);return next()}
+ }
+ sel=o===p&&n>1?i:null;render();
+}
+function attack(a,b){
+ const A=G.o[a],B=G.o[b],d=()=>1+Math.random()*6|0;
+ if(A[1]<2)return;
+ const x=d()+(A[1]>4?1:0)+up(a)[2],y=d()+up(b)[1];x>=y?B[1]--:A[1]--;
+ const win=B[1]<=0;
+ if(win)G.took=true;fx(x>=y?b:a,win?'احتلال!':'-1',a,b);
+ G.log=`${G.pl[A[0]].name}: ${C[a].n} ← ${C[b].n}، 🎲 ${x} ضد ${y}، ${win?'تم الاحتلال':x>=y?'المدافع خسر جندي':'تم صد الهجوم'}`;
+ if(win){const u=[...up(b)];u[1]=Math.max(0,u[1]-1);G.u[b]=u;B[0]=A[0];B[1]=A[1]-1;A[1]=1;if(G.pl.every((_,k)=>k===A[0]||!owned(k).length))G.win=A[0]}
+}
+function reinforce(){
+ const p=G.turn,mine=owned(p);G.ph='put';G.left=Math.max(3,Math.floor(mine.length/3));
+ REG.forEach(r=>{if(r.c.every(i=>G.o[i][0]===p))G.left+=r.b});
+ mine.forEach(i=>G.left+=up(i)[0]);
+ Object.keys(G.sh).forEach(i=>{if(G.sh[i]===p)delete G.sh[i]});
+ if(REG.filter(r=>r.c.every(i=>G.o[i][0]===p)).length>=2)G.win=p;
+}
+function next(){
+ sel=tool=null;
+ if(G.took){const k=Object.keys(CARD);if(G.cards[G.turn].length<4)G.cards[G.turn].push(k[Math.random()*k.length|0]);G.took=false}
+ do G.turn=(G.turn+1)%G.pl.length;while(!owned(G.turn).length);
+ reinforce();push();
+}
+function bot(){
+ if(busy||!G||!G.on||G.win!=null||!G.pl[G.turn].bot||(!G.local&&G.host!==me))return;
+ busy=true;setTimeout(async()=>{
+  if(!G){busy=false;return}
+  const p=G.turn,front=()=>owned(p).filter(i=>C[i].a.some(j=>G.o[j][0]!==p));
+  const f=front().sort((a,b)=>G.o[b][1]-G.o[a][1]);const hub=f[0]||owned(p)[0];G.o[hub][1]+=G.left;
+  [...G.cards[p]].forEach(c=>{const t=c==='para'||c==='shield'?hub:IDS.filter(i=>G.o[i][0]!==p).sort((a,b)=>c==='traitor'?G.o[a][1]-G.o[b][1]:G.o[b][1]-G.o[a][1])[0];if(t&&G.win==null)play(c,t)});
+  for(let k=0;k<3&&G.win==null;k++){
+   let best;front().forEach(a=>C[a].a.forEach(b=>{const s=G.o[a][1]-G.o[b][1];if(G.o[b][0]!==p&&G.sh[b]==null&&s>=0&&G.o[a][1]>=3&&(!best||s>best[2]))best=[a,b,s]}));
+   if(!best)break;attack(best[0],best[1]);push();await new Promise(r=>setTimeout(r,1400));if(!G){busy=false;return}
+  }
+  busy=false;G.win==null?next():push();
+ },900);
+}
+function start(){
+ const s=[...IDS].sort(()=>Math.random()-.5);G.o={};s.forEach((i,k)=>G.o[i]=[k%G.pl.length,3]);
+ G.on=true;G.turn=0;G.win=null;G.u={};G.cards=G.pl.map(()=>['para']);G.sh={};G.fx=null;G.took=false;G.log='';reinforce();push();
+}
+function addBot(){if(G.pl.length<6){G.pl.push({id:'b'+G.pl.length,name:'كمبيوتر '+G.pl.length,bot:true});push()}}
+async function join(c,name){
+ if(unsub)unsub();code=c;msg='جاري الاتصال…';render();
+ try{
+  ref=db.doc('games/'+c);const s=await ref.get();
+  G=s.exists?JSON.parse(JSON.stringify(s.data())):{pl:[],host:me,on:false,v:0};msg='';
+  if(!G.pl.some(p=>p.id===me)){if(!G.on&&G.pl.length<6){G.pl.push({id:me,name});await push()}else msg='اللعبة بدأت أو الغرفة ممتلئة. تقدر تتفرج.'}
+  unsub=ref.onSnapshot(s=>{if(s.exists&&(s.data().v||0)>=(G.v||0)){G=JSON.parse(JSON.stringify(s.data()));render()}});
+ }catch(e){G=null;ref=null;msg='ما قدرنا ندخل الغرفة. تأكد من صلاحية المشاركة وجرّب مرة ثانية.'}
+ render();
+}
+function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;$('panel').appendChild(e);return e}
+function render(){
+ IDS.forEach(i=>{const on=G&&G.on,o=on&&G.o[i];if(P[i]){P[i].style.fill=o?COL[o[0]]:'';P[i].classList.toggle('sel',sel===i);P[i].classList.toggle('tgt',!!(sel&&on&&C[sel].a.includes(i)&&(G.ph==='atk')===(o[0]!==G.turn)))}const u=o?up(i):[];T[i].textContent=o?FLAG[IDS.indexOf(i)]+' '+o[1]+(u[0]?' 💰'+u[0]:'')+(u[1]?' 🛡'+u[1]:'')+(u[2]?' ⚡'+u[2]:'')+(G.sh[i]!=null?' 🕊':''):''});
+ $('panel').textContent='';
+ if(msg)el('p',msg);
+ if(!G){
+  const n=el('input','');n.placeholder='اسمك';n.value=load('name')||'';
+  const c=el('input','');c.placeholder='رمز الغرفة';
+  const nm=()=>{save('name',n.value);return n.value.trim()||'لاعب'};
+  if(db){el('button','ادخل الغرفة',()=>c.value.trim()?join(c.value.trim().replace(/[^\w\u0621-\u064A-]/g,'').slice(0,20)||'1',nm()):(msg='اكتب رمز الغرفة',render()));}
+  else el('p','الأونلاين غير متاح هنا حالياً.');
+  el('button','العب ضد الكمبيوتر',()=>{ref=null;G={local:true,pl:[{id:me,name:nm()}],v:0};for(let k=0;k<3;k++)G.pl.push({id:'b'+k,name:'كمبيوتر '+(k+1),bot:true});start()});
+  return;
+ }
+ G.pl.forEach((p,k)=>{const s=el('span',p.name+(G.on?' ('+owned(k).length+')':''));s.className='chip';s.style.background=COL[k]});
+ if(!G.on){
+  el('p',`رمز الغرفة: ${code}. أرسل رابط اللعبة والرمز لربعك.`);
+  if(G.host===me){el('button','أضف كمبيوتر',addBot);if(G.pl.length>1)el('button','ابدأ الحرب',start)}else el('p','ننتظر صاحب الغرفة يبدأ.');
+  return;
+ }
+ if(G.log)el('p',G.log);
+ if(G.win!=null)el('h2','الفائز: '+G.pl[G.win].name);
+ else if(!myTurn())el('p','دور '+G.pl[G.turn].name);
+ else{
+  el('p',G.ph==='put'?`وزّع ${G.left} جنود: اضغط على دولك`:G.ph==='atk'?'اختر دولتك ثم جارتها العدوة للهجوم':'انقل الجنود: اختر دولتك ثم جارتها التابعة لك');
+  el('h3',['put','atk','move'].map((k,n)=>(G.ph===k?'▶ ':'')+(n+1)+'. '+['تعزيز','هجوم','نقل'][n]).join('   '));
+  G.cards[G.turn].forEach(c=>el('button',CARD[c][0]+': '+CARD[c][1],()=>{tool=c;msg='اضغط على الدولة المطلوبة';render()}));
+  if(CARD[tool])el('button','إلغاء البطاقة',()=>{tool=null;msg='';render()});
+  if(G.ph==='put'){
+   el('button','💰 اقتصاد (2)',()=>buy('econ'));
+   el('button','🛡 دفاع (2)',()=>buy('def'));
+   el('button','⚡ قوة الجنود (3)',()=>buy('pow'));
+   if(tool)el('button','إلغاء',()=>{tool=null;msg='';render()});
+  }
+  if(G.ph==='atk')el('button','خلص الهجوم',()=>{G.ph='move';sel=tool=null;push()});
+  if(G.ph!=='put')el('button','أنهِ دورك',next);
+ }
+ el('p','🏆 تفوز إذا ملكت منطقتين كاملتين في بداية دورك، أو طلّعت كل خصومك.');
+ el('p','🎴 احتل دولة في دورك وتاخذ بطاقة (الحد 4).');
+ show();
+ el('p','مكافآت المناطق: '+REG.map(r=>r.n+' +'+r.b).join('، '));
+ el('button','خروج',()=>{if(unsub)unsub();G=ref=unsub=sel=tool=null;msg='';render()});
+ bot();
+}
+let z=220;$('zi').onclick=()=>$('map').style.width=(z=Math.min(500,z+60))+'%';$('zo').onclick=()=>$('map').style.width=(z=Math.max(100,z-60))+'%';
+try{
+ draw();render();$('wrap').scrollLeft=$('wrap').scrollWidth*.2;
+ window.claude&&claude.use('db').then(d=>{db=d;if(!G)render()});
+}catch(e){$('panel').textContent='ما تحمّلت الخريطة. حدّث الصفحة.'}
+</script>
+</html>
